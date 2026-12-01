@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { mergeGroupState } from "../lib/access";
 import { loadState, saveState } from "../lib/model";
 
 export function useStore() {
@@ -40,73 +39,58 @@ export function useStore() {
     [flush],
   );
 
-  useEffect(() => {
-    let ignore = false;
-    (async () => {
-      let status = 0;
-      let remote = { configured: false };
-      try {
-        const response = await fetch("/api/state", { cache: "no-store" });
-        status = response.status;
-        remote = await response.json();
-        if (!response.ok) remote = { ...remote, failed: true };
-      } catch {
-        remote = { configured: true, failed: true };
-      }
-      if (ignore) return;
+  const request = useRef(0);
+  const reload = useCallback(async () => {
+    const ticket = request.current + 1;
+    request.current = ticket;
+    let status = 0;
+    let remote = { configured: false };
+    try {
+      const response = await fetch("/api/state", { cache: "no-store" });
+      status = response.status;
+      remote = await response.json();
+      if (!response.ok) remote = { ...remote, failed: true };
+    } catch {
+      remote = { configured: true, failed: true };
+    }
+    if (ticket !== request.current) return;
 
-      const local = loadState();
-      if (status === 401) {
-        mode.current = "local";
-        setState(local);
-        setStorage("local");
-        return;
-      }
-      if (remote.partial && remote.state) {
-        const groups = remote.groups || [];
-        const remoteEmpty =
-          remote.state.students.length === 0 && Object.keys(remote.state.records || {}).length === 0;
-        const localHasAllowed =
-          local.students.some((student) => groups.includes(student.groupId)) ||
-          Object.values(local.records || {}).some((day) =>
-            Object.keys(day?.groups || {}).some((groupId) => groups.includes(groupId)),
-          );
-        mode.current = "cloud";
-        if (remoteEmpty && localHasAllowed) {
-          saveState(local);
-          setState(local);
-          setStorage("cloud");
-          queue(local);
-          return;
-        }
-        const initial = mergeGroupState(local, remote.state, groups);
-        saveState(initial);
-        setState(initial);
-        setStorage("cloud");
-        return;
-      }
-      if (remote.configured && remote.state && !remote.failed) {
-        mode.current = "cloud";
-        const remoteEmpty =
-          remote.state.students.length === 0 && Object.keys(remote.state.records || {}).length === 0;
-        const localHasData = local.students.length > 0 || Object.keys(local.records || {}).length > 0;
-        const initial = remoteEmpty && localHasData ? local : remote.state;
-        saveState(initial);
-        setState(initial);
-        setStorage("cloud");
-        if (initial !== remote.state) queue(initial);
-        return;
-      }
-
+    const local = loadState();
+    if (status === 401) {
       mode.current = "local";
       setState(local);
-      setStorage(remote.failed ? "error" : "local");
-    })();
+      setStorage("local");
+      return;
+    }
 
-    return () => {
-      ignore = true;
-    };
+    const cloud = remote.configured && remote.state && !remote.failed ? remote.state : null;
+    const cloudEmpty =
+      cloud && cloud.students.length === 0 && Object.keys(cloud.records || {}).length === 0;
+    const localHasData = local.students.length > 0 || Object.keys(local.records || {}).length > 0;
+    if (cloud && cloudEmpty && localHasData) {
+      mode.current = "cloud";
+      saveState(local);
+      setState(local);
+      setStorage("cloud");
+      queue(local);
+      return;
+    }
+    if (cloud) {
+      mode.current = "cloud";
+      saveState(cloud);
+      setState(cloud);
+      setStorage("cloud");
+      return;
+    }
+
+    mode.current = "local";
+    setState(local);
+    setStorage(remote.failed ? "error" : "local");
   }, [queue]);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
 
   useEffect(() => {
     const onHide = () => {
@@ -139,5 +123,5 @@ export function useStore() {
     [queue],
   );
 
-  return { state, update, ready: Boolean(state), storage };
+  return { state, update, ready: Boolean(state), storage, reload };
 }

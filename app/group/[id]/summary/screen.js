@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { AttendanceLegend, AttendanceMark } from "../../../../components/AttendanceMark";
 import Shell from "../../../../components/Shell";
 import { useSession } from "../../../../components/AuthGate";
 import { useStore } from "../../../../components/useStore";
@@ -57,12 +58,16 @@ export default function SummaryScreen() {
   const params = useParams();
   const id = params.id;
   const { user } = useSession();
-  const { state, update, ready, storage } = useStore();
+  const { state, update, ready, storage, reload } = useStore();
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [selected, setSelected] = useState(null);
   const [picked, setPicked] = useState([]);
   const [monthIso, setMonthIso] = useState("");
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
 
   useEffect(() => {
     if (!id) return;
@@ -85,6 +90,20 @@ export default function SummaryScreen() {
     );
   }
 
+  if (storage !== "cloud") {
+    return (
+      <Shell storage={storage}>
+        <section className="notice">
+          <h1>የሱፓቤዝ መዝገብ አልተነበበም</h1>
+          <p>ማጠቃለያው የተቀመጠውን መገኘት ከሱፓቤዝ ያነባል። ግንኙነቱን ያረጋግጡና እንደገና ይሞክሩ።</p>
+          <Link className="primary link-button" href="/">
+            ተመለስ
+          </Link>
+        </section>
+      </Shell>
+    );
+  }
+
   const group = state.groups.find((item) => item.id === id);
   if (!group || !canUseGroup(user, group.id)) {
     return (
@@ -101,7 +120,8 @@ export default function SummaryScreen() {
 
   const recorded = studiedDates(state, group.id);
   const chosen = picked.filter((iso) => isISODate(iso) && classDay(iso) === group.day);
-  const view = buildGroupSummary(state, group.id, chosen);
+  const view = buildGroupSummary(state, group.id);
+  const exportView = chosen.length ? buildGroupSummary(state, group.id, chosen) : view;
   const back = isISODate(state.lastDate) ? `/group/${group.id}?date=${state.lastDate}` : `/group/${group.id}`;
   const dayWord = DAY_LABEL[group.day] || "ቅዳሜ";
 
@@ -119,7 +139,7 @@ export default function SummaryScreen() {
     setBusy(true);
     setFeedback(null);
     try {
-      const message = await downloadSummary(view);
+      const message = await downloadSummary(exportView);
       setFeedback({ type: "ok", text: message });
     } catch (error) {
       setFeedback({ type: "error", text: error.message });
@@ -136,7 +156,10 @@ export default function SummaryScreen() {
       <section className="hero">
         <p className="eyebrow">ማጠቃለያ</p>
         <h1>{group.name}</h1>
-        <p>በቀን መቁጠሪያው ላይ {dayWord} ይጫኑ። የተመረጠው ቀን ብቻ በማጠቃለያው ይገባል። ነጥብ ያለው ቀን መዝገብ አለው።</p>
+        <p>
+          ሠንጠረዡ የዚህ ቡድን ተማሪዎችንና የተመዘገበውን እያንዳንዱን {dayWord} ያሳያል። ቀኑ ከላይኛው ረድፍ ላይ ነው። ፒዲኤፉ
+          በቀን መቁጠሪያው የተመረጡትን ቀናት ይዞ ይወርዳል። ምንም ካልተመረጠ ሁሉም ቀናት ይገባሉ።
+        </p>
       </section>
 
       {monthIso ? (
@@ -156,17 +179,7 @@ export default function SummaryScreen() {
         />
       ) : null}
 
-      <ul className="legend">
-        <li>
-          <span className="swatch mark-present" /> ተገኝተዋል
-        </li>
-        <li>
-          <span className="swatch mark-absent" /> ቀርተዋል
-        </li>
-        <li>
-          <span className="swatch mark-permission" /> ፈቃድ ጠይቀዋል
-        </li>
-      </ul>
+      <AttendanceLegend />
 
       {view.students.length === 0 ? (
         <section className="notice compact">
@@ -179,14 +192,12 @@ export default function SummaryScreen() {
             <thead>
               <tr>
                 <th className="name-col">ስም</th>
-                <th className="count-col present-ink">ተ</th>
-                <th className="count-col absent-ink">ቀ</th>
-                <th className="count-col permission-ink">ፈ</th>
-                {view.dates.map((date, index) => (
+                {view.dates.map((date) => (
                   <th key={date.iso} className="date-head">
-                    <span>{date.day}</span>
-                    <small>{date.month}</small>
-                    {index === 0 || date.year !== view.dates[index - 1].year ? <small>{date.year}</small> : null}
+                    <span>
+                      {date.month} {date.day}
+                    </span>
+                    <small>{date.year}</small>
                   </th>
                 ))}
               </tr>
@@ -200,21 +211,20 @@ export default function SummaryScreen() {
                       onRename={(name) => update((current) => renameStudent(current, student.id, name))}
                     />
                   </th>
-                  <td className="count-col present-ink">{student.present}</td>
-                  <td className="count-col absent-ink">{student.absent}</td>
-                  <td className="count-col permission-ink">{student.permission}</td>
                   {student.marks.map((status, index) => {
                     const date = view.dates[index];
                     const active = selected?.studentId === student.id && selected?.iso === date.iso;
                     return (
-                      <td key={date.iso} className={status ? `mark-cell mark-${status}` : "mark-cell"}>
+                      <td key={date.iso} className="mark-cell">
                         <button
                           type="button"
                           className={active ? "mark-button is-selected" : "mark-button"}
                           aria-pressed={active}
                           aria-label={`${student.name}፣ ${date.day} ${date.month} ${date.year}፣ ${STATUS_NAME[status] || "አልተመዘገበም"}`}
                           onClick={() => setSelected({ studentId: student.id, iso: date.iso })}
-                        />
+                        >
+                          <AttendanceMark status={status} />
+                        </button>
                       </td>
                     );
                   })}

@@ -124,7 +124,7 @@ export default function HomeScreen() {
         <div className="card-top">
           <h2>የተወሰደ አቴንዳንስ</h2>
         </div>
-        <p>ቀደም ሲል የተመዘገበውን መገኘት ለእያንዳንዱ ቡድን በማጠቃለያ ይመልከቱ።</p>
+        <p>ለእያንዳንዱ ቡድን የተማሪዎችን ስምና የተመዘገቡትን ቀናት በአንድ ሠንጠረዥ ይመልከቱ።</p>
         <span className="open">ማጠቃለያውን ክፈት</span>
       </Link>
 
