@@ -291,3 +291,46 @@ revoke all on function public.load_auth() from public, anon, authenticated;
 revoke all on function public.save_auth(jsonb) from public, anon, authenticated;
 grant execute on function public.load_auth() to service_role;
 grant execute on function public.save_auth(jsonb) to service_role;
+
+-- Weekly facilitator reports. The payload is the full report list. Run this in the SQL editor as well.
+create table if not exists public.facilitator_reports (
+  id text primary key,
+  payload jsonb not null
+);
+
+insert into public.facilitator_reports (id, payload)
+values ('default', '{"reports":[]}'::jsonb)
+on conflict (id) do nothing;
+
+alter table public.facilitator_reports enable row level security;
+
+create or replace function public.load_facilitator_reports()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select payload from public.facilitator_reports where id = 'default'),
+    '{"reports":[]}'::jsonb
+  );
+$$;
+
+create or replace function public.save_facilitator_reports(payload jsonb)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.facilitator_reports (id, payload)
+  values ('default', payload)
+  on conflict (id) do update set payload = excluded.payload;
+end;
+$$;
+
+revoke all on function public.load_facilitator_reports() from public, anon, authenticated;
+revoke all on function public.save_facilitator_reports(jsonb) from public, anon, authenticated;
+grant execute on function public.load_facilitator_reports() to service_role;
+grant execute on function public.save_facilitator_reports(jsonb) to service_role;

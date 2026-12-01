@@ -641,10 +641,79 @@ button.calendar-day { border-color: var(--line); background: var(--cream); curso
 
 .user-row .actions { margin-top: 12px; }
 
+.permit-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-weight: 700;
+}
+
+.form-section {
+  margin-top: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 18px;
+}
+
+.form-section h2 { margin-bottom: 4px; }
+
+.hint { margin-top: 8px; color: var(--muted); }
+
+.choice-field {
+  margin-top: 14px;
+  border: 0;
+  padding: 0;
+}
+
+.choice-field legend { font-weight: 700; padding: 0; }
+
+.choice-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: #fff;
+  font-weight: 700;
+}
+
+.choice.on {
+  background: var(--forest);
+  border-color: var(--forest);
+  color: var(--cream);
+}
+
+.stack-row {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.stack-row legend { font-weight: 700; padding: 0 6px; }
+
+.count-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.count-grid .field { margin-top: 0; }
+
+.computed-box, .readonly-note {
+  margin-top: 12px;
+  background: var(--cream);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.facilitator-card { margin-top: 16px; border-left-color: var(--gold); }
+
 .loading { padding: 48px 0; color: var(--forest); font-weight: 700; }
 
 @media (max-width: 640px) {
-  .datebar, .add-form { grid-template-columns: 1fr; }
+  .datebar, .add-form, .count-grid { grid-template-columns: 1fr; }
   .card-top { flex-wrap: wrap; }
   .actions .primary, .actions .ghost, .finish-box .primary, .add-form .primary { width: 100%; }
 }

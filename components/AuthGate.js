@@ -14,6 +14,7 @@ export function useSession() {
 export default function AuthGate({ children }) {
   const pathname = usePathname();
   const router = useRouter();
+  const facilitatorPage = pathname === "/facilitator" || pathname.startsWith("/facilitator/");
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState(null);
   const [needsSetup, setNeedsSetup] = useState(false);
@@ -45,7 +46,8 @@ export default function AuthGate({ children }) {
       router.replace("/password");
     }
     if (user && !user.mustChangePassword && pathname === "/users" && user.role !== "admin") router.replace("/");
-  }, [ready, user, pathname, router]);
+    if (user && !user.mustChangePassword && facilitatorPage && !user.facilitator) router.replace("/");
+  }, [ready, user, pathname, router, facilitatorPage]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -60,6 +62,9 @@ export default function AuthGate({ children }) {
     return <p className="loading">እየተጫነ ነው…</p>;
   }
   if (pathname === "/users" && user?.role !== "admin") {
+    return <p className="loading">እየተጫነ ነው…</p>;
+  }
+  if (facilitatorPage && user && !user.facilitator) {
     return <p className="loading">እየተጫነ ነው…</p>;
   }
 

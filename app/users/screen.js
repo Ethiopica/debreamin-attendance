@@ -15,6 +15,7 @@ export default function UsersScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [groups, setGroups] = useState([]);
+  const [facilitator, setFacilitator] = useState(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
@@ -46,7 +47,7 @@ export default function UsersScreen() {
       const response = await fetch("/api/users", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, groups }),
+        body: JSON.stringify({ name, email, password, groups, facilitator }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "መምህሩ አልተጨመረም።");
@@ -54,8 +55,9 @@ export default function UsersScreen() {
       setEmail("");
       setPassword("");
       setGroups([]);
+      setFacilitator(false);
       await load();
-      setFeedback({ type: "ok", text: "መምህሩ ተጨምሯል።" });
+      setFeedback({ type: "ok", text: "ተጠቃሚው ተጨምሯል።" });
     } catch (error) {
       setFeedback({ type: "error", text: error.message });
     } finally {
@@ -72,13 +74,13 @@ export default function UsersScreen() {
         <p className="eyebrow">አስተዳዳሪ</p>
         <h1>ተጠቃሚዎች</h1>
         <p>
-          አስተዳዳሪው {user?.email} ነው። ለእያንዳንዱ መምህር የሚያየውን ቡድን ብቻ ይምረጡ። የሰጡት የይለፍ ቃል ጊዜያዊ ነው።
-          መምህሩ ሲገባ ወደ የራሱ ይቀይረዋል።
+          አስተዳዳሪው {user?.email} ነው። ለእያንዳንዱ መምህር የሚያየውን ቡድን ብቻ ይምረጡ። የሳምንታዊ መከታተያ ቅጽን
+          የሚጠቀሙት ፈቃድ የተሰጣቸው ፋሲሊቴተሮች ብቻ ናቸው። የሰጡት የይለፍ ቃል ጊዜያዊ ነው። ሲገቡ ወደ የራሳቸው ይቀይሩታል።
         </p>
       </section>
 
       <form className="user-form" onSubmit={create}>
-        <h2>መምህር ጨምር</h2>
+        <h2>ተጠቃሚ ጨምር</h2>
         <label className="field">
           <span>ስም</span>
           <input value={name} maxLength={80} required onChange={(event) => setName(event.target.value)} />
@@ -104,9 +106,14 @@ export default function UsersScreen() {
             onChange={(event) => setPassword(event.target.value)}
           />
         </label>
+        <label className="permit-check">
+          <input type="checkbox" checked={facilitator} onChange={(event) => setFacilitator(event.target.checked)} />
+          <span>የሳምንታዊ መከታተያ ቅጽ ይፍቀዱ</span>
+        </label>
         <GroupChecks groups={groups} names={groupNames} onToggle={(id) => toggleGroup(id, groups, setGroups)} />
+        <p className="hint">ፋሲሊቴተር ብቻ ከሆነ ቡድን አለመምረጥ ይቻላል።</p>
         <button type="submit" className="primary" disabled={busy}>
-          {busy ? "እየተቀመጠ ነው…" : "መምህር ጨምር"}
+          {busy ? "እየተቀመጠ ነው…" : "ተጠቃሚ ጨምር"}
         </button>
       </form>
 
@@ -118,6 +125,13 @@ export default function UsersScreen() {
       {feedback ? <p className={`feedback ${feedback.type}`}>{feedback.text}</p> : null}
     </Shell>
   );
+}
+
+function roleLabel(item) {
+  if (item.role === "admin") return "አስተዳዳሪ";
+  if (item.facilitator && item.groups?.length) return "መምህር · ፋሲሊቴተር";
+  if (item.facilitator) return "ፋሲሊቴተር";
+  return "መምህር";
 }
 
 function GroupChecks({ groups, names, onToggle }) {
@@ -137,6 +151,7 @@ function GroupChecks({ groups, names, onToggle }) {
 function UserRow({ item, names, onChanged, onFeedback }) {
   const [name, setName] = useState(item.name);
   const [groups, setGroups] = useState(item.groups || []);
+  const [facilitator, setFacilitator] = useState(Boolean(item.facilitator));
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const admin = item.role === "admin";
@@ -149,7 +164,13 @@ function UserRow({ item, names, onChanged, onFeedback }) {
       const response = await fetch("/api/users", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: item.id, name, password, groups: admin ? item.groups : groups }),
+        body: JSON.stringify({
+          id: item.id,
+          name,
+          password,
+          groups: admin ? item.groups : groups,
+          facilitator: admin ? false : facilitator,
+        }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "አልተቀመጠም።");
@@ -185,20 +206,30 @@ function UserRow({ item, names, onChanged, onFeedback }) {
 
   return (
     <form className="user-row" onSubmit={save}>
-      <p className="eyebrow">{admin ? "አስተዳዳሪ" : "መምህር"}</p>
+      <p className="eyebrow">{roleLabel(item)}</p>
       <p>{item.email}</p>
       <label className="field">
         <span>ስም</span>
         <input value={name} maxLength={80} onChange={(event) => setName(event.target.value)} />
       </label>
       {admin ? (
-        <p>ሁሉንም ቡድኖች ያያል።</p>
+        <p>ሁሉንም ቡድኖችና የፋሲሊቴተር ቅጽ ያያል።</p>
       ) : (
-        <GroupChecks
-          groups={groups}
-          names={names}
-          onToggle={(id) => setGroups(groups.includes(id) ? groups.filter((value) => value !== id) : [...groups, id])}
-        />
+        <>
+          <label className="permit-check">
+            <input
+              type="checkbox"
+              checked={facilitator}
+              onChange={(event) => setFacilitator(event.target.checked)}
+            />
+            <span>የሳምንታዊ መከታተያ ቅጽ ይፍቀዱ</span>
+          </label>
+          <GroupChecks
+            groups={groups}
+            names={names}
+            onToggle={(id) => setGroups(groups.includes(id) ? groups.filter((value) => value !== id) : [...groups, id])}
+          />
+        </>
       )}
       <label className="field">
         <span>አዲስ የይለፍ ቃል</span>

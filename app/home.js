@@ -120,11 +120,25 @@ export default function HomeScreen() {
         </section>
       ) : null}
 
+      {user?.facilitator ? (
+        <Link href="/facilitator" className="card facilitator-card">
+          <div className="card-top">
+            <h2>ሳምንታዊ መከታተያ ቅጽ</h2>
+          </div>
+          <p>የክፍል ፋሲሊቴተር ሪፖርት። አስተዳዳሪው ፈቃድ ለሰጣቸው ሰዎች ብቻ ይታያል።</p>
+          <span className="open">ቅጹን ክፈት</span>
+        </Link>
+      ) : null}
+
       {day && groups.length === 0 ? (
         <section className="notice">
           <p className="eyebrow">{formatAmharicDate(date)}</p>
           <h1>ለዚህ ቀን ቡድን አልተፈቀደልዎትም</h1>
-          <p>አስተዳዳሪው ለእያንዳንዱ መምህር የሚያየውን ቡድን ብቻ ይመድባል።</p>
+          <p>
+            {user?.facilitator
+              ? "የአቴንዳንስ ቡድን ካልተፈቀደልዎት የሳምንታዊ መከታተያ ቅጽን መጠቀም ይችላሉ።"
+              : "አስተዳዳሪው ለእያንዳንዱ መምህር የሚያየውን ቡድን ብቻ ይመድባል።"}
+          </p>
         </section>
       ) : day ? (
         <>

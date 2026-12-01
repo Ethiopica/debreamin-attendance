@@ -46,13 +46,16 @@ export async function POST(request) {
   const name = String(body?.name || "").trim().slice(0, 80);
   const password = String(body?.password || "");
   const groups = cleanGroups(body?.groups);
-  if (!name) return NextResponse.json({ error: "የመምህሩ ስም ያስፈልጋል።" }, { status: 400 });
+  const facilitator = body?.facilitator === true;
+  if (!name) return NextResponse.json({ error: "ስም ያስፈልጋል።" }, { status: 400 });
   if (!validEmail(email)) return NextResponse.json({ error: "ኢሜይሉ ትክክል አይደለም።" }, { status: 400 });
   if (password.length < 8 || password.length > 80) {
     return NextResponse.json({ error: "የይለፍ ቃሉ ቢያንስ 8 ፊደል ይሁን።" }, { status: 400 });
   }
-  if (!groups.length) return NextResponse.json({ error: "ቢያንስ አንድ ቡድን ይምረጡ።" }, { status: 400 });
-  const created = await createTeacher({ name, email, password, groups });
+  if (!facilitator && !groups.length) {
+    return NextResponse.json({ error: "ቢያንስ አንድ ቡድን ይምረጡ፣ ወይም የፋሲሊቴተር ፈቃድ ይስጡ።" }, { status: 400 });
+  }
+  const created = await createTeacher({ name, email, password, groups, facilitator });
   if (created.error) return NextResponse.json({ error: created.error }, { status: 400 });
   return NextResponse.json({ user: created.user });
 }
@@ -70,6 +73,7 @@ export async function PATCH(request) {
   const name = String(body?.name || "").trim().slice(0, 80);
   const password = String(body?.password || "");
   const groups = cleanGroups(body?.groups);
+  const facilitator = typeof body?.facilitator === "boolean" ? body.facilitator : undefined;
   if (!id) return NextResponse.json({ error: "ተጠቃሚው አልተገኘም።" }, { status: 400 });
   if (password && (password.length < 8 || password.length > 80)) {
     return NextResponse.json({ error: "የይለፍ ቃሉ ቢያንስ 8 ፊደል ይሁን።" }, { status: 400 });
@@ -78,6 +82,7 @@ export async function PATCH(request) {
     name,
     password,
     groups: Array.isArray(body?.groups) ? groups : undefined,
+    facilitator,
   });
   if (updated.error) return NextResponse.json({ error: updated.error }, { status: 400 });
   return NextResponse.json({ user: updated.user });
