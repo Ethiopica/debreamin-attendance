@@ -25,6 +25,7 @@ export default function Shell({ date, storage = "local", children }) {
       {user ? (
         <div className="account-row">
           <span>{user.name || user.email}</span>
+          <Link href="/history">የተወሰደ</Link>
           <Link href="/password">የይለፍ ቃል</Link>
           {user.facilitator ? <Link href="/facilitator">ሳምንታዊ ቅጽ</Link> : null}
           {user.role === "admin" ? <Link href="/users">ተጠቃሚዎች</Link> : null}

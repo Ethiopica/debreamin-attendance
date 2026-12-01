@@ -120,6 +120,14 @@ export default function HomeScreen() {
         </section>
       ) : null}
 
+      <Link href="/history" className="card history-card">
+        <div className="card-top">
+          <h2>የተወሰደ አቴንዳንስ</h2>
+        </div>
+        <p>ቀደም ሲል የተመዘገበውን መገኘት ለእያንዳንዱ ቡድን በማጠቃለያ ይመልከቱ።</p>
+        <span className="open">ማጠቃለያውን ክፈት</span>
+      </Link>
+
       {user?.facilitator ? (
         <Link href="/facilitator" className="card facilitator-card">
           <div className="card-top">

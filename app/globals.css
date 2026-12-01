@@ -713,7 +713,11 @@ button.calendar-day { border-color: var(--line); background: var(--cream); curso
   padding: 12px;
 }
 
-.facilitator-card { margin-top: 16px; border-left-color: var(--gold); }
+.history-card, .facilitator-card { margin-top: 16px; border-left-color: var(--gold); }
+
+.history-group { margin-top: 28px; }
+.history-group h2 { margin: 0; font-size: 1.35rem; }
+.history-group .legend { margin-bottom: 0; }
 
 .loading { padding: 48px 0; color: var(--forest); font-weight: 700; }
 
