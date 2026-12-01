@@ -1,4 +1,4 @@
-const CACHE = "attendance-shell-v1";
+const CACHE = "attendance-shell-v2";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
@@ -19,7 +19,14 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+
+  // Pages, login, and Next.js flight data must stay on the network.
+  // Caching them makes the iPhone home-screen app hang on the loading line.
+  const cacheable =
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/fonts/");
+  if (!cacheable) return;
 
   event.respondWith(networkThenCache(request));
 });
@@ -27,19 +34,14 @@ self.addEventListener("fetch", (event) => {
 async function networkThenCache(request) {
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    if (response.ok && response.type === "basic" && !response.redirected) {
       const copy = response.clone();
-      const cache = await caches.open(CACHE);
-      await cache.put(request, copy);
+      caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
     }
     return response;
   } catch (error) {
     const cached = await caches.match(request);
     if (cached) return cached;
-    if (request.mode === "navigate") {
-      const home = await caches.match("/");
-      if (home) return home;
-    }
     throw error;
   }
 }
